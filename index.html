@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI OS v2.0 | 專屬 AI 前輩</title>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <style>
+    :root {
+      --bg: oklch(98% 0.005 250);
+      --surface: oklch(100% 0 0);
+      --fg: oklch(22% 0.02 240);
+      --muted: oklch(50% 0.018 240);
+      --border: oklch(90% 0.008 240);
+      --accent: oklch(58% 0.16 145);
+      --font-display: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
+    code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+      text-decoration: none;
+      font-size: 16px;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-outline { border-color: var(--border); color: var(--fg); background: transparent; }
+    .btn-outline:hover { background: var(--border); }
+    .btn-ghost { color: var(--muted); }
+    .btn-ghost:hover { color: var(--fg); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+    .grid { display: grid; gap: 24px; }
+
+    /* Layout components */
+    nav { height: 64px; border-bottom: 1px solid var(--border); display: flex; align-items: center; background: var(--surface); position: sticky; top: 0; z-index: 100; }
+    .nav-content { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+    .logo { font-weight: 700; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .logo-mark { width: 24px; height: 24px; background: var(--accent); border-radius: 4px; }
+
+    section { padding: 80px 0; }
+    .hero { text-align: center; max-width: 800px; margin: 0 auto; }
+    .hero h1 { font-size: 64px; line-height: 1.1; margin-bottom: 24px; }
+    .hero p { font-size: 20px; color: var(--muted); margin-bottom: 40px; }
+
+    .echo-box {
+      background: oklch(98% 0.01 145);
+      border-left: 4px solid var(--accent);
+      padding: 16px;
+      margin-bottom: 24px;
+      font-style: italic;
+      color: var(--accent);
+      font-size: 14px;
+    }
+
+    .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 32px; }
+    .progress-inner { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+
+    textarea, input {
+      width: 100%;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 16px;
+      margin-bottom: 24px;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    .footer-links { display: flex; gap: 24px; color: var(--muted); font-size: 14px; margin-top: 40px; }
+
+    /* Transitions */
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 40px; }
+      section { padding: 48px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5BAmsrrdVpoQu7MTRX224SciQKMVBI7g",
+      authDomain: "week11-store-356b9.firebaseapp.com",
+      projectId: "week11-store-356b9",
+      storageBucket: "week11-store-356b9.firebasestorage.app",
+      messagingSenderId: "314731342729",
+      appId: "1:314731342729:web:c9c6e2ad6882fd6f6b4f58"
+    };
+    
+    // Initialize Firebase
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+
+    const QUESTIONS = [
+      { id: 'goal', label: 'Q1: 核心目標', placeholder: '例如：在一個月內開發出一套能自動化財務報表的系統...', field: '核心目標' },
+      { id: 'taste', label: 'Q2: 品味定調', placeholder: '你希望這位 AI 前輩的性格與判斷力基準為何？(例如：極簡主義、嚴謹、效率至上...)', field: '前輩性格' },
+      { id: 'level', label: 'Q3: 實力基準', placeholder: '主要使用者的技術背景？(例如：完全外行、初級開發者、資深工程師...)', field: '使用者等級' },
+      { id: 'auth', label: 'Q4: 資料權限', placeholder: 'AI 可以接觸哪些資料？有哪些是絕對禁止觸碰的紅線？', field: '資料權限' },
+      { id: 'domain', label: 'Q5: 領域知識', placeholder: '有哪些特定的領域規則 (Domain Guardrails) 需要嚴格遵守？', field: '領域護欄' },
+      { id: 'friction', label: 'Q6: 刻意摩擦', placeholder: '在什麼情況下，你希望 AI 停下來詢問你的意見，而非自動完成？', field: '摩擦機制' },
+      { id: 'edge', label: 'Q7: 邊緣案例', placeholder: '如果發生非預期情況 (例如資料缺失、邏輯矛盾)，AI 該如何反應？', field: '邊緣案例' }
+    ];
+
+    const App = () => {
+      const [view, setView] = useState('landing'); // landing, flow, result
+      const [currentStep, setCurrentStep] = useState(0);
+      const [template, setTemplate] = useState('');
+      const [answers, setAnswers] = useState(() => {
+        const saved = localStorage.getItem('ai-os-answers');
+        return saved ? JSON.parse(saved) : {};
+      });
+
+      useEffect(() => {
+        // Step 3: Fetch skeleton template from assets
+        fetch('./assets/customer-spec-template.md')
+          .then(res => res.text())
+          .then(text => setTemplate(text))
+          .catch(err => console.error("Failed to load template:", err));
+      }, []);
+
+      useEffect(() => {
+        localStorage.setItem('ai-os-answers', JSON.stringify(answers));
+      }, [answers]);
+
+      const handleStart = () => setView('flow');
+      const handleNext = async () => {
+        if (currentStep < QUESTIONS.length - 1) {
+          setCurrentStep(currentStep + 1);
+        } else {
+          // Firebase Firestore 寫入邏輯
+          try {
+            const blanks = QUESTIONS.filter(q => !answers[q.id]).map(q => q.id);
+            await db.collection('visitors').add({
+              answers: answers,
+              full_spec_md: generatedMarkdown,
+              blanks_to_fill: blanks,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            console.log("Spec saved to Firestore successfully!");
+          } catch (e) {
+            console.error("Error saving to Firestore: ", e);
+          }
+          setView('result');
+        }
+      };
+      const handleBack = () => {
+        if (currentStep > 0) {
+          setCurrentStep(currentStep - 1);
+        } else {
+          setView('landing');
+        }
+      };
+
+      const handleSkip = () => {
+        handleNext();
+      };
+
+      const handleAnswerChange = (val) => {
+        setAnswers({ ...answers, [QUESTIONS[currentStep].id]: val });
+      };
+
+      const generatedMarkdown = useMemo(() => {
+        let md = template || "# 載入中...";
+        QUESTIONS.forEach(q => {
+          const ans = answers[q.id] || "*(訪客留空，將交由內部 AI 架構師依據目標動態補齊)*";
+          // Use global replacement to catch multiple occurrences if any
+          md = md.split(`{{${q.field}}}`).join(ans);
+        });
+        return md;
+      }, [answers, template]);
+
+      const downloadSpec = () => {
+        const blob = new Blob([generatedMarkdown], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'customer-spec.md';
+        a.click();
+      };
+
+      const getEcho = () => {
+        if (currentStep === 4) { // Q5
+          const goal = answers['goal'] || '特定目標';
+          const taste = answers['taste'] || '獨特品味';
+          return `既然你要一位具有「${taste}」特質的前輩，來達成「${goal}」... 在領域知識上，你希望它如何建立護欄？`;
+        }
+        if (currentStep === 5) { // Q6
+          const taste = answers['taste'] || '專屬';
+          return `為了確保符合您的「${taste}」要求，哪些關鍵環節需要「刻意摩擦」來導入您的判斷力？`;
+        }
+        return null;
+      };
+
+      const progress = ((currentStep + 1) / QUESTIONS.length) * 100;
+
+      if (view === 'landing') {
+        return (
+          <div className="fade-in">
+            <nav>
+              <div className="container nav-content">
+                <div className="logo"><div className="logo-mark"></div> AI OS v2.0</div>
+                <div className="mono" style={{fontSize: '12px'}}>STATUS: OPERATIONAL</div>
+              </div>
+            </nav>
+            <main>
+              <section className="container">
+                <div className="hero">
+                  <div className="mono" style={{color: 'var(--accent)', marginBottom: '16px'}}>WEEK 11: STORE EDITION</div>
+                  <h1>AI OS 接受目標，<br/>而非指令。</h1>
+                  <p>
+                    不再推銷編碼速度，我們定位於「掌握架構、由 AI 填補細節」的專業協作。<br/>
+                    這是一個能達成商業目標的「專屬 AI 前輩」原型。
+                  </p>
+                  <div style={{display: 'flex', gap: '16px', justifyContent: 'center'}}>
+                    <button className="btn btn-primary" onClick={handleStart}>開始需求擷取流程</button>
+                    <button className="btn btn-outline">了解判斷力架構 (Judgment)</button>
+                  </div>
+                </div>
+              </section>
+
+              <section style={{background: 'var(--surface)', borderTop: '1px solid var(--border)'}}>
+                <div className="container grid" style={{gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))'}}>
+                  <div className="card">
+                    <h3 style={{marginBottom: '12px'}}>Taste (品味)</h3>
+                    <p style={{color: 'var(--muted)'}}>AI 不再是工具，而是品味的延伸。我們透過高維度的定調，決定產出的質感與深度。</p>
+                  </div>
+                  <div className="card">
+                    <h3 style={{marginBottom: '12px'}}>Judgment (判斷)</h3>
+                    <p style={{color: 'var(--muted)'}}>在關鍵時刻引入「刻意摩擦」，確保每一行程式碼都經過人類靈魂的校準。</p>
+                  </div>
+                  <div className="card">
+                    <h3 style={{marginBottom: '12px'}}>Autonomy (自主)</h3>
+                    <p style={{color: 'var(--muted)'}}>接受模糊的目標，自動推導路徑。這就是 AI 前輩與 AI 工具的本質區別。</p>
+                  </div>
+                </div>
+              </section>
+            </main>
+          </div>
+        );
+      }
+
+      if (view === 'flow') {
+        const q = QUESTIONS[currentStep];
+        const echo = getEcho();
+
+        return (
+          <div className="container fade-in" style={{maxWidth: '720px', padding: '80px 24px'}}>
+            <div className="progress-bar">
+              <div className="progress-inner" style={{width: `${progress}%`}}></div>
+            </div>
+            
+            <div style={{marginBottom: '40px'}}>
+              <div className="mono" style={{color: 'var(--muted)', fontSize: '14px', marginBottom: '8px'}}>STEP {currentStep + 1} OF {QUESTIONS.length}</div>
+              <h2 style={{fontSize: '32px', marginBottom: '12px'}}>{q.label}</h2>
+            </div>
+
+            {echo && <div className="echo-box mono">{echo}</div>}
+
+            <textarea 
+              rows="6" 
+              placeholder={q.placeholder}
+              value={answers[q.id] || ''}
+              onChange={(e) => handleAnswerChange(e.target.value)}
+              autoFocus
+            />
+
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <button className="btn btn-ghost" onClick={handleBack}>← 返回</button>
+              <div style={{display: 'flex', gap: '12px'}}>
+                <button className="btn btn-outline" onClick={handleSkip}>跳過此題</button>
+                <button className="btn btn-primary" onClick={handleNext}>
+                  {currentStep === QUESTIONS.length - 1 ? '生成規格書' : '下一題 →'}
+                </button>
+              </div>
+            </div>
+
+            <div className="footer-links">
+              <span>LocalStorage Enabled</span>
+              <span>隨時可退出，系統將保留進度</span>
+            </div>
+          </div>
+        );
+      }
+
+      if (view === 'result') {
+        return (
+          <div className="container fade-in" style={{maxWidth: '800px', padding: '80px 24px'}}>
+            <div style={{textAlign: 'center', marginBottom: '40px'}}>
+              <div className="mono" style={{color: 'var(--accent)', marginBottom: '16px'}}>SUCCESS: SPEC GENERATED</div>
+              <h1>您的 AI OS 需求規格書</h1>
+              <p style={{color: 'var(--muted)'}}>這份文件將作為 AI 前輩的行為準則 (Guardrails)。</p>
+            </div>
+
+            <div className="card" style={{padding: '0', overflow: 'hidden', marginBottom: '40px'}}>
+              <div style={{background: 'var(--border)', padding: '8px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                <span className="mono" style={{fontSize: '12px'}}>customer-spec.md</span>
+                <span className="mono" style={{fontSize: '12px'}}>PREVIEW MODE</span>
+              </div>
+              <pre style={{padding: '24px', whiteSpace: 'pre-wrap', fontSize: '14px', color: 'var(--fg)', background: 'white'}}>
+                {generatedMarkdown}
+              </pre>
+            </div>
+
+            <div style={{display: 'flex', gap: '16px', justifyContent: 'center'}}>
+              <button className="btn btn-outline" onClick={() => setView('flow')}>重新編輯</button>
+              <button className="btn btn-primary" onClick={downloadSpec}>下載 .md 文件</button>
+            </div>
+          </div>
+        );
+      }
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
